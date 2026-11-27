@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: fridgechef-db
+    environment:
+      POSTGRES_USER: fridge_user
+      POSTGRES_PASSWORD: fridge_password
+      POSTGRES_DB: fridgechef
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fridge_user -d fridgechef"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    container_name: fridgechef-backend
+    environment:
+      PORT: "8080"
+      DATABASE_URL: "postgres://fridge_user:fridge_password@db:5432/fridgechef?sslmode=disable"
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    container_name: fridgechef-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
